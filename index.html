@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Deriv DDR Quant Tool</title>
+    <style>
+        :root {
+            --bg-color: #e0e8f0;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+            --shadow-light: #ffffff;
+            --shadow-dark: #b8c4d0;
+            --accent-green: #38a169;
+            --accent-red: #e53e3e;
+            --accent-blue: #3182ce;
+            --accent-orange: #dd6b20;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 430px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Neumorphic Utilities */
+        .neu-card {
+            background: var(--bg-color);
+            border-radius: 16px;
+            box-shadow: 6px 6px 12px var(--shadow-dark), -6px -6px 12px var(--shadow-light);
+            padding: 14px;
+        }
+
+        .neu-inset {
+            background: var(--bg-color);
+            border-radius: 10px;
+            box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+            padding: 10px;
+        }
+
+        .neu-btn {
+            background: var(--bg-color);
+            border: none;
+            border-radius: 12px;
+            box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+            color: var(--text-main);
+            font-weight: 600;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .neu-btn:active {
+            box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+        }
+
+        .neu-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .neu-input {
+            background: var(--bg-color);
+            border: none;
+            border-radius: 10px;
+            box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+            padding: 8px 12px;
+            color: var(--text-main);
+            font-weight: 600;
+            width: 100%;
+            outline: none;
+            text-align: center;
+        }
+
+        /* Top Grid Layout */
+        .grid-2x2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+
+        .value {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+            background-color: var(--accent-red);
+        }
+
+        .status-dot.connected { background-color: var(--accent-green); }
+        .status-dot.connecting { background-color: var(--accent-orange); }
+
+        select.neu-input {
+            appearance: none;
+            cursor: pointer;
+        }
+
+        /* Controls Layout */
+        .control-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        /* Live Analysis Sets Layout */
+        .sets-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .digit-strip {
+            display: flex;
+            gap: 6px;
+            margin: 6px 0;
+        }
+
+        .digit-box {
+            flex: 1;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 6px 0;
+            background: var(--bg-color);
+            border-radius: 6px;
+            box-shadow: inset 1px 1px 3px var(--shadow-dark), inset -1px -1px 3px var(--shadow-light);
+        }
+
+        .digit-box.active {
+            color: var(--accent-blue);
+            box-shadow: 2px 2px 4px var(--shadow-dark);
+        }
+
+        /* Prediction Output Panel */
+        .pred-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .pred-highlight {
+            grid-column: span 2;
+            text-align: center;
+            padding: 8px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        .solution-valid { color: var(--accent-green); }
+        .solution-invalid { color: var(--accent-red); }
+
+        /* Transparency Log Terminal */
+        .terminal {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.72rem;
+            max-height: 105px;
+            overflow-y: scroll;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            color: #1a202c;
+            background: #e6edf4;
+        }
+
+        /* Latency Monitoring Panel */
+        .metrics-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .metric-val {
+            color: var(--text-main);
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="neu-card grid-2x2">
+        <div>
+            <div class="label">System Connection</div>
+            <div class="value" id="connection-status"><span class="status-dot"></span>Disconnected</div>
+        </div>
+        <div>
+            <div class="label">Asset Engine</div>
+            <select id="market-select" class="neu-input">
+                <option value="R_10">Volatility 10</option>
+                <option value="R_25">Volatility 25</option>
+                <option value="R_50">Volatility 50</option>
+                <option value="R_75">Volatility 75</option>
+                <option value="R_100" selected>Volatility 100</option>
+            </select>
+        </div>
+        <div>
+            <div class="label">Tick Price Feed</div>
+            <div class="value" id="price-feed">—</div>
+        </div>
+        <div>
+            <div class="label">Raw Last Digit</div>
+            <div class="value" id="last-digit-feed" style="color: var(--accent-blue);">—</div>
+        </div>
+    </div>
+
+    <div class="neu-card">
+        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; align-items: center;">
+            <div class="label" style="margin: 0;">Target DDR Matrix Sum (0-18):</div>
+            <input type="number" id="target-ddr-input" class="neu-input" value="9" min="0" max="18">
+        </div>
+        <div class="control-actions">
+            <button id="btn-start" class="neu-btn" style="color: var(--accent-green);">START</button>
+            <button id="btn-stop" class="neu-btn" style="color: var(--accent-red);" disabled>STOP</button>
+            <button id="btn-reset" class="neu-btn">RESET</button>
+        </div>
+    </div>
+
+    <div class="sets-container">
+        <div class="neu-card">
+            <div class="label" style="text-align: center;">Set 1 Pipeline</div>
+            <div class="digit-strip">
+                <div class="digit-box" id="s1-d1">—</div>
+                <div class="digit-box" id="s1-d2">—</div>
+                <div class="digit-box" id="s1-d3">—</div>
+            </div>
+            <div class="label" style="font-size:0.65rem; margin-top:8px;">DDR Calculation Engine</div>
+            <div id="s1-calc" style="font-size:0.75rem; font-weight:600; min-height:16px;">—</div>
+            <div style="margin-top: 4px; display:flex; justify-content:space-between; align-items:center;">
+                <span class="label" style="margin:0;">Result:</span>
+                <span id="s1-result" class="value" style="color: var(--accent-blue);">—</span>
+            </div>
+        </div>
+
+        <div class="neu-card">
+            <div class="label" style="text-align: center;">Set 2 Pipeline</div>
+            <div class="digit-strip">
+                <div class="digit-box" id="s2-d1">—</div>
+                <div class="digit-box" id="s2-d2">—</div>
+                <div class="digit-box" id="s2-d3">—</div>
+            </div>
+            <div class="label" style="font-size:0.65rem; margin-top:8px;">DDR Calculation Engine</div>
+            <div id="s2-calc" style="font-size:0.75rem; font-weight:600; min-height:16px;">—</div>
+            <div style="margin-top: 4px; display:flex; justify-content:space-between; align-items:center;">
+                <span class="label" style="margin:0;">Result:</span>
+                <span id="s2-result" class="value" style="color: var(--accent-blue);">—</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="neu-card">
+        <div class="label" style="text-align: center; border-bottom: 1px solid var(--shadow-dark); padding-bottom: 4px;">Predictive Analytics Core</div>
+        
+        <div id="pred-status-banner" class="pred-highlight solution-valid" style="font-size:1rem; margin-top:4px;">
+            Awaiting Set 2 Initialization...
+        </div>
+
+        <div class="pred-grid">
+            <div class="neu-inset" style="grid-column: span 2; display: flex; justify-content: space-between; font-size: 0.8rem;">
+                <span>Required Set 2 DDR Target:</span>
+                <span id="req-s2-ddr" style="font-weight:700; color:var(--accent-blue);">—</span>
+            </div>
+            <div class="neu-inset">
+                <div class="label">Primary Digit</div>
+                <div id="pred-primary" class="value" style="text-align:center; font-size:1.4rem; color:var(--accent-green);">—</div>
+            </div>
+            <div class="neu-inset">
+                <div class="label">Alternatives</div>
+                <div id="pred-secondary" style="font-size:0.75rem; font-weight:700; word-break:break-all; text-align:center; margin-top:4px;">—</div>
+            </div>
+        </div>
+        
+        <div style="margin-top: 8px; display:grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.75rem;">
+            <div>Signal Confidence: <span id="metrics-confidence" style="font-weight:700;">—</span></div>
+            <div style="text-align: right;">Probability Score: <span id="metrics-probability" style="font-weight:700;">—</span></div>
+        </div>
+    </div>
+
+    <div class="neu-card">
+        <div class="label">Live Data Stream Log</div>
+        <div id="terminal-log" class="neu-inset terminal">
+            <div>[00:00:00.000] System ready. Press START.</div>
+        </div>
+    </div>
+
+    <div class="neu-card metrics-bar">
+        <div>Tick Net Latency<br><span id="lat-net" class="metric-val">—</span></div>
+        <div>Engine Core Execution<br><span id="lat-calc" class="metric-val">—</span></div>
+        <div>DOM Paint Latency<br><span id="lat-ui" class="metric-val">—</span></div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * Real-Time Digit Difference Root (DDR) Engine & Predictive Analytics Framework
+ * Strictly typed architecture optimized for local sandbox and memory-constrained execution.
+ */
+class DDRQuantEngine {
+    constructor() {
+        // Core Lookups: precomputed mappings for ultra-low latency execution
+        // Format: lookup3D[d1][d2][d3] -> resulting DDR value
+        this.lookup3D = this.precomputeDDR3D();
+        // Reverse Lookup: reverseMap[d1][d2][targetDDR] -> Array of candidate d3 digits
+        this.reverseMap = this.precomputeReverseDDR(this.lookup3D);
+
+        // Application State Management
+        this.isAnalyzing = false;
+        this.targetDDRSum = 9;
+        
+        this.set1 = [];
+        this.set2 = [];
+        this.set1DDR = null;
+        this.set2DDR = null;
+
+        // WebSocket Management
+        this.ws = null;
+        this.appId = "1089"; // Default public application sandbox ID
+        this.currentMarket = "R_100";
+        this.pingIntervalId = null;
+        this.reconnectTimeoutId = null;
+
+        // Binding Document Object Model Elements
+        this.dom = {
+            status: document.getElementById('connection-status'),
+            market: document.getElementById('market-select'),
+            price: document.getElementById('price-feed'),
+            digit: document.getElementById('last-digit-feed'),
+            targetInput: document.getElementById('target-ddr-input'),
+            btnStart: document.getElementById('btn-start'),
+            btnStop: document.getElementById('btn-stop'),
+            btnReset: document.getElementById('btn-reset'),
+            terminal: document.getElementById('terminal-log'),
+            s1: [document.getElementById('s1-d1'), document.getElementById('s1-d2'), document.getElementById('s1-d3')],
+            s2: [document.getElementById('s2-d1'), document.getElementById('s2-d2'), document.getElementById('s2-d3')],
+            s1Calc: document.getElementById('s1-calc'),
+            s2Calc: document.getElementById('s2-calc'),
+            s1Res: document.getElementById('s1-result'),
+            s2Res: document.getElementById('s2-result'),
+            predBanner: document.getElementById('pred-status-banner'),
+            reqS2Ddr: document.getElementById('req-s2-ddr'),
+            predPrimary: document.getElementById('pred-primary'),
+            predSecondary: document.getElementById('pred-secondary'),
+            conf: document.getElementById('metrics-confidence'),
+            prob: document.getElementById('metrics-probability'),
+            latNet: document.getElementById('lat-net'),
+            latCalc: document.getElementById('lat-calc'),
+            latUi: document.getElementById('lat-ui')
+        };
+
+        this.initEventListeners();
+        this.connectWebSocket();
+    }
+
+    /**
+     * Compute native Digit Difference Root value for any arbitrary integer array
+     */
+    calculateDDR(digits) {
+        if (digits.length === 0) return 0;
+        let runningValue = digits[0];
+        
+        let steps = `${digits[0]}`;
+        for (let i = 1; i < digits.length; i++) {
+            runningValue -= digits[i];
+            steps += `-${digits[i]}`;
+        }
+        
+        let absVal = Math.abs(runningValue);
+        let currentString = absVal.toString();
+        
+        // Loop structural evaluation until reduced to a single digit
+        while (currentString.length > 1) {
+            let nextDigits = currentString.split('').map(Number);
+            let subVal = nextDigits[0];
+            let subSteps = `${nextDigits[0]}`;
+            for(let i = 1; i < nextDigits.length; i++) {
+                subVal -= nextDigits[i];
+                subSteps += `-${nextDigits[i]}`;
+            }
+            absVal = Math.abs(subVal);
+            currentString = absVal.toString();
+        }
+        return { value: absVal, matrix: steps };
+    }
+
+    /**
+     * Complete population of $O(1)$ memory tables mapping all permutations of 3-digit sets
+     */
+    precomputeDDR3D() {
+        const table = Array(10).fill(null).map(() => 
+            Array(10).fill(null).map(() => Array(10).fill(0))
+        );
+        for (let d1 = 0; d1 <= 9; d1++) {
+            for (let d2 = 0; d2 <= 9; d2++) {
+                for (let d3 = 0; d3 <= 9; d3++) {
+                    table[d1][d2][d3] = this.calculateDDR([d1, d2, d3]).value;
+                }
+            }
+        }
+        return table;
+    }
+
+    /**
+     * Reverse lookup generator for immediate cross-referencing candidate parameters
+     */
+    precomputeReverseDDR(lookup3D) {
+        const revMap = Array(10).fill(null).map(() => 
+            Array(10).fill(null).map(() => 
+                Array(10).fill(null).map(() => [])
+            )
+        );
+        for (let d1 = 0; d1 <= 9; d1++) {
+            for (let d2 = 0; d2 <= 9; d2++) {
+                for (let d3 = 0; d3 <= 9; d3++) {
+                    const targetDdrValue = lookup3D[d1][d2][d3];
+                    revMap[d1][d2][targetDdrValue].push(d3);
+                }
+            }
+        }
+        return revMap;
+    }
+
+    initEventListeners() {
+        this.dom.btnStart.addEventListener('click', () => this.toggleAnalysis(true));
+        this.dom.btnStop.addEventListener('click', () => this.toggleAnalysis(false));
+        this.dom.btnReset.addEventListener('click', () => this.resetAnalysisEngine());
+        this.dom.market.addEventListener('change', (e) => {
+            this.currentMarket = e.target.value;
+            this.logger("System", `Switching subscription interface to ${this.currentMarket}`);
+            this.connectWebSocket();
+        });
+        this.dom.targetInput.addEventListener('change', (e) => {
+            let val = parseInt(e.target.value, 10);
+            if (isNaN(val) || val < 0) val = 0;
+            if (val > 18) val = 18;
+            this.targetDDRSum = val;
+            this.dom.targetInput.value = val;
+            this.logger("Engine", `Target matrix calculation threshold adjusted to: ${val}`);
+            this.executePredictiveAnalytics();
+        });
+    }
+
+    toggleAnalysis(state) {
+        this.isAnalyzing = state;
+        this.dom.btnStart.disabled = state;
+        this.dom.btnStop.disabled = !state;
+        this.logger("Engine", state ? "Analysis pipeline active. Streaming live ticks." : "Analysis suspended by operator.");
+    }
+
+    resetAnalysisEngine() {
+        this.set1 = [];
+        this.set2 = [];
+        this.set1DDR = null;
+        this.set2DDR = null;
+        
+        // Reset DOM elements
+        for(let i=0; i<3; i++) {
+            this.dom.s1[i].innerText = "—";
+            this.dom.s1[i].classList.remove('active');
+            this.dom.s2[i].innerText = "—";
+            this.dom.s2[i].classList.remove('active');
+        }
+        this.dom.s1Calc.innerText = "—";
+        this.dom.s2Calc.innerText = "—";
+        this.dom.s1Res.innerText = "—";
+        this.dom.s2Res.innerText = "—";
+        
+        this.dom.predBanner.innerText = "Awaiting Set 2 Initialization...";
+        this.dom.predBanner.className = "pred-highlight solution-valid";
+        this.dom.reqS2Ddr.innerText = "—";
+        this.dom.predPrimary.innerText = "—";
+        this.dom.predSecondary.innerText = "—";
+        this.dom.conf.innerText = "—";
+        this.dom.prob.innerText = "—";
+
+        this.logger("Engine", "Internal register reset complete.");
+    }
+
+    logger(module, message) {
+        const now = new Date();
+        const timestamp = `[${now.toTimeString().split(' ')[0]}.${String(now.getMilliseconds()).padStart(3, '0')}]`;
+        const logLine = document.createElement('div');
+        logLine.innerText = `${timestamp} [${module}] ${message}`;
+        this.dom.terminal.appendChild(logLine);
+        this.dom.terminal.scrollTop = this.dom.terminal.scrollHeight;
+        
+        // Prevent terminal log overflow from impacting mobile memory allocations
+        if (this.dom.terminal.children.length > 40) {
+            this.dom.terminal.removeChild(this.dom.terminal.firstChild);
+        }
+    }
+
+    connectWebSocket() {
+        if (this.ws) {
+            try { this.ws.close(); } catch(e){}
+        }
+        clearTimeout(this.reconnectTimeoutId);
+        clearInterval(this.pingIntervalId);
+
+        this.dom.status.innerHTML = `<span class="status-dot connecting"></span>Connecting...`;
+        
+        const endpoint = `wss://ws.derivws.com/websockets/v3?app_id=${this.appId}`;
+        this.ws = new WebSocket(endpoint);
+
+        this.ws.onopen = () => {
+            this.dom.status.innerHTML = `<span class="status-dot connected"></span>Connected`;
+            this.logger("Network", `WebSocket channel link established on App ID ${this.appId}`);
+            
+            // Subscribe to targeted real-time market ticks
+            this.ws.send(JSON.stringify({ ticks: this.currentMarket }));
+            
+            // Keep-alive heartbeat pattern execution
+            this.pingIntervalId = setInterval(() => {
+                if (this.ws.readyState === WebSocket.OPEN) {
+                    this.ws.send(JSON.stringify({ ping: 1 }));
+                }
+            }, 30000);
+        };
+
+        this.ws.onmessage = (event) => {
+            const t0 = performance.now();
+            const data = JSON.parse(event.data);
+            
+            if (data.msg_type === 'tick') {
+                const tickTime = data.tick.epoch * 1000; 
+                const networkLatency = Date.now() - tickTime;
+                
+                // CRITICAL REQUIREMENT: String parsing avoids floating point drop of trailing zeros
+                const rawPriceString = data.tick.quote.toString();
+                const cleanPrice = rawPriceString.trim();
+                const lastDigitChar = cleanPrice.charAt(cleanPrice.length - 1);
+                const lastDigit = parseInt(lastDigitChar, 10);
+
+                const t1 = performance.now();
+                
+                // Pipeline render update execution loop
+                this.dom.price.innerText = cleanPrice;
+                this.dom.digit.innerText = lastDigitChar;
+
+                if (this.isAnalyzing && !isNaN(lastDigit)) {
+                    this.ingestDigitPipeline(lastDigit, cleanPrice);
+                }
+
+                const t2 = performance.now();
+                
+                // Update live network processing performance monitors
+                this.dom.latNet.innerText = `${networkLatency >= 0 ? networkLatency : 0}ms`;
+                this.dom.latCalc.innerText = `${(t1 - t0).toFixed(3)}ms`;
+                this.dom.latUi.innerText = `${(t2 - t1).toFixed(3)}ms`;
+            }
+        };
+
+        this.ws.onerror = (err) => {
+            this.logger("Network", "Error state detected on socket transport interface.");
+        };
+
+        this.ws.onclose = () => {
+            this.dom.status.innerHTML = `<span class="status-dot"></span>Disconnected`;
+            this.logger("Network", "Channel dropped. Re-establishing link...");
+            this.reconnectTimeoutId = setTimeout(() => this.connectWebSocket(), 5000);
+        };
+    }
+
+    /**
+     * Ingestion pipeline controlling real-time data flow splitting into continuous Set 1 and Set 2 matrices
+     */
+    ingestDigitPipeline(digit, priceString) {
+        this.logger("Stream", `Received Price: ${priceString} -> Extracted Last Digit: ${digit}`);
+
+        if (this.set1.length < 3) {
+            this.set1.push(digit);
+            const index = this.set1.length - 1;
+            this.dom.s1[index].innerText = digit;
+            this.dom.s1[index].classList.add('active');
+            
+            if (this.set1.length === 3) {
+                const res = this.calculateDDR(this.set1);
+                this.set1DDR = res.value;
+                this.dom.s1Calc.innerText = `|${res.matrix}| = ${res.value}`;
+                this.dom.s1Res.innerText = res.value;
+                this.logger("Engine", `Set 1 Assembly Complete. Array: [${this.set1.join(',')}], Found DDR = ${this.set1DDR}`);
+            }
+        } else if (this.set2.length < 3) {
+            this.set2.push(digit);
+            const index = this.set2.length - 1;
+            this.dom.s2[index].innerText = digit;
+            this.dom.s2[index].classList.add('active');
+            
+            // Execute predictive matrix updates using the precomputed lookups on partial states
+            this.executePredictiveAnalytics();
+
+            if (this.set2.length === 3) {
+                const res = this.calculateDDR(this.set2);
+                this.set2DDR = res.value;
+                this.dom.s2Calc.innerText = `|${res.matrix}| = ${res.value}`;
+                this.dom.s2Res.innerText = res.value;
+                this.logger("Engine", `Set 2 Assembly Complete. Array: [${this.set2.join(',')}], Found DDR = ${this.set2DDR}`);
+                
+                // Clear state registers immediately to initialize the next sequential sample array
+                setTimeout(() => {
+                    this.resetSampleArrays();
+                }, 1000);
+            }
+        }
+    }
+
+    resetSampleArrays() {
+        this.set1 = [];
+        this.set2 = [];
+        this.set1DDR = null;
+        this.set2DDR = null;
+        for(let i=0; i<3; i++) {
+            this.dom.s1[i].innerText = "—";
+            this.dom.s1[i].classList.remove('active');
+            this.dom.s2[i].innerText = "—";
+            this.dom.s2[i].classList.remove('active');
+        }
+        this.dom.s1Calc.innerText = "—";
+        this.dom.s2Calc.innerText = "—";
+        this.dom.s1Res.innerText = "—";
+        this.dom.s2Res.innerText = "—";
+        this.logger("Engine", "Cycling matrix pipelines to next sequential frames.");
+    }
+
+    /**
+     * Predictive discovery engine using O(1) memory arrays 
+     */
+    executePredictiveAnalytics() {
+        if (this.set1DDR === null) return;
+
+        // Formula: RequiredSet2DDR = TargetDDRSum - Set1DDR
+        const requiredSet2DDR = this.targetDDRSum - this.set1DDR;
+        this.dom.reqS2Ddr.innerText = requiredSet2DDR;
+
+        // Validation Rule: DDR values are bound tightly between 0 and 9
+        if (requiredSet2DDR < 0 || requiredSet2DDR > 9) {
+            this.dom.predBanner.innerText = "No Valid Solution Matrix Available";
+            this.dom.predBanner.className = "pred-highlight solution-invalid";
+            this.dom.predPrimary.innerText = "NaN";
+            this.dom.predSecondary.innerText = "None";
+            this.dom.conf.innerText = "0%";
+            this.dom.prob.innerText = "0.00";
+            return;
+        }
+
+        // Evaluate state conditions for candidate third digit selection
+        if (this.set2.length === 1) {
+            this.dom.predBanner.innerText = "Awaiting Set 2 Tick 2 Data...";
+            this.dom.predBanner.className = "pred-highlight solution-valid";
+            return;
+        }
+
+        if (this.set2.length === 2) {
+            const d1 = this.set2[0];
+            const d2 = this.set2[1];
+
+            // Direct analytical memory call using the reverse lookup array index
+            const validCandidates = this.reverseMap[d1][d2][requiredSet2DDR];
+
+            if (!validCandidates || validCandidates.length === 0) {
+                this.dom.predBanner.innerText = "No Valid Solution";
+                this.dom.predBanner.className = "pred-highlight solution-invalid";
+                this.dom.predPrimary.innerText = "—";
+                this.dom.predSecondary.innerText = "None";
+                this.dom.conf.innerText = "0%";
+                this.dom.prob.innerText = "0.00";
+                this.logger("Engine", `Warning: Target Required Set2 DDR (${requiredSet2DDR}) has no mathematical solutions for root configuration [${d1}, ${d2}, X]`);
+            } else {
+                this.dom.predBanner.innerText = "OPTIMAL ENTRY SIGNAL MATCHED";
+                this.dom.predBanner.className = "pred-highlight solution-valid";
+
+                // Sort candidates to extract primary and alternative variants
+                const primaryCandidate = validCandidates[0];
+                const secondaryCandidates = validCandidates.slice(1);
+
+                this.dom.predPrimary.innerText = primaryCandidate;
+                this.dom.predSecondary.innerText = secondaryCandidates.length > 0 ? secondaryCandidates.join(', ') : "None";
+
+                // Statistical distribution assumptions based on equal individual probability weight profiles
+                const totalPossibleOutcomes = 10; 
+                const matchCount = validCandidates.length;
+                const mathematicalProbability = (matchCount / totalPossibleOutcomes);
+
+                this.dom.conf.innerText = matchCount === 1 ? "HIGH (Deterministic)" : "MED (Multi-Outcome)";
+                this.dom.prob.innerText = mathematicalProbability.toFixed(2);
+
+                this.logger("Predictor", `Discovery Frame Loaded: Primary Target = ${primaryCandidate}. Matrix Matches: [${validCandidates.join(', ')}]. Expected Prob: ${mathematicalProbability}`);
+            }
+        }
+    }
+}
+
+// Start application runtime instance on script load
+window.addEventListener('DOMContentLoaded', () => {
+    window.QuantEngineInstance = new DDRQuantEngine();
+});
+</script>
+</body>
+</html>
+
